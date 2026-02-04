@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Distance Means Nothing - Be My Valentine?</title>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&family=Satisfy&display=swap');
+
+    :root {
+      --ocean: #0077be;
+      --sky: #87ceeb;
+      --land: #90ee90;
+      --pin-red: #ff4757;
+      --gold: #ffd700;
+    }
+
+    * { 
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100svh;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(180deg, #1e3a8a 0%, #0077be 50%, #0891b2 100%);
+      font-family: 'Poppins', sans-serif;
+      overflow: hidden;
+      padding: 20px;
+      position: relative;
+    }
+
+    /* Floating airplane */
+    .airplane {
+      position: fixed;
+      font-size: 30px;
+      animation: fly 20s linear infinite;
+      z-index: 0;
+    }
+
+    @keyframes fly {
+      0% {
+        left: -50px;
+        top: 20%;
+      }
+      100% {
+        left: 110%;
+        top: 30%;
+      }
+    }
+
+    #confettiCanvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 9999;
+    }
+
+    .postcard {
+      width: min(600px, 92vw);
+      background: white;
+      border-radius: 25px;
+      padding: 35px 25px;
+      box-shadow: 0 25px 70px rgba(0,0,0,0.4);
+      text-align: center;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Stamp decoration */
+    .stamp {
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      width: 60px;
+      height: 60px;
+      border: 3px dashed var(--pin-red);
+      border-radius: 5px;
+      display: grid;
+      place-items: center;
+      font-size: 30px;
+      background: rgba(255,71,87,0.1);
+      transform: rotate(12deg);
+    }
+
+    /* World Map */
+    .map-container {
+      position: relative;
+      width: 100%;
+      max-width: 450px;
+      margin: 0 auto 25px;
+      height: 250px;
+      background: linear-gradient(180deg, var(--sky) 0%, var(--ocean) 100%);
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: inset 0 0 20px rgba(0,0,0,0.2);
+    }
+
+    /* Simplified world map SVG */
+    .world-map {
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Location Pins */
+    .pin {
+      position: absolute;
+      font-size: 35px;
+      animation: bounce 2s ease-in-out infinite;
+      filter: drop-shadow(0 5px 10px rgba(0,0,0,0.3));
+      cursor: default;
+    }
+
+    .pin-you {
+      left: 25%;
+      top: 35%;
+      animation-delay: 0s;
+    }
+
+    .pin-me {
+      right: 25%;
+      top: 45%;
+      animation-delay: 0.5s;
+    }
+
+    @keyframes bounce {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-10px); }
+    }
+
+    /* Dotted line connecting pins */
+    .connection-line {
+      position: absolute;
+      left: 25%;
+      top: 35%;
+      width: 50%;
+      height: 2px;
+      background: repeating-linear-gradient(
+        to right,
+        var(--pin-red) 0px,
+        var(--pin-red) 10px,
+        transparent 10px,
+        transparent 20px
+      );
+      transform-origin: left center;
+      transform: rotate(5deg);
+      animation: pulse 2s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 0.6; }
+      50% { opacity: 1; }
+    }
+
+    /* Heart in the middle */
+    .mid-heart {
+      position: absolute;
+      left: 50%;
+      top: 40%;
+      transform: translate(-50%, -50%);
+      font-size: 40px;
+      animation: heartBeat 1.5s ease-in-out infinite;
+      filter: drop-shadow(0 5px 15px rgba(255,71,87,0.5));
+    }
+
+    @keyframes heartBeat {
+      0%, 100% { transform: translate(-50%, -50%) scale(1); }
+      50% { transform: translate(-50%, -50%) scale(1.2); }
+    }
+
+    h1 {
+      font-family: 'Satisfy', cursive;
+      font-size: clamp(28px, 5vw, 42px);
+      color: var(--pin-red);
+      margin: 20px 0 10px;
+      line-height: 1.3;
+    }
+
+    .distance-text {
+      font-size: clamp(14px, 3vw, 18px);
+      color: var(--ocean);
+      font-weight: 600;
+      margin-bottom: 25px;
+    }
+
+    .miles {
+      color: var(--gold);
+      font-weight: 700;
+    }
+
+    .journey {
+      position: relative;
+      height: 200px;
+      margin: 25px 0;
+      background: linear-gradient(135deg, #fff9e6 0%, #ffe6e6 100%);
+      border-radius: 20px;
+      padding: 20px;
+      overflow: hidden;
+      border: 2px solid rgba(255,71,87,0.2);
+    }
+
+    button {
+      position: absolute;
+      padding: 16px 32px;
+      font-family: 'Poppins', sans-serif;
+      font-weight: 700;
+      font-size: clamp(16px, 3.5vw, 20px);
+      border: none;
+      border-radius: 50px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+    }
+
+    #yesBtn {
+      left: 10%;
+      top: 50%;
+      transform: translateY(-50%);
+      background: linear-gradient(135deg, var(--pin-red) 0%, #ff6b7a 100%);
+      color: white;
+    }
+
+    #yesBtn:hover {
+      transform: translateY(-50%) scale(1.08);
+      box-shadow: 0 12px 30px rgba(255,71,87,0.3);
+    }
+
+    #noBtn {
+      right: 10%;
+      top: 50%;
+      transform: translateY(-50%);
+      background: linear-gradient(135deg, #94a3b8 0%, #cbd5e1 100%);
+      color: #1e293b;
+    }
+
+    .hint {
+      font-size: clamp(12px, 2.5vw, 15px);
+      color: #64748b;
+      margin-top: 15px;
+      font-style: italic;
+    }
+
+    .result {
+      display: none;
+      animation: flyIn 1s ease;
+    }
+
+    @keyframes flyIn {
+      0% {
+        opacity: 0;
+        transform: translateX(-100px) rotate(-10deg);
+      }
+      100% {
+        opacity: 1;
+        transform: translateX(0) rotate(0deg);
+      }
+    }
+
+    .result h2 {
+      font-family: 'Satisfy', cursive;
+      font-size: clamp(32px, 6vw, 48px);
+      color: var(--pin-red);
+      margin: 20px 0;
+    }
+
+    .celebration {
+      font-size: clamp(16px, 3.5vw, 22px);
+      color: #1e293b;
+      line-height: 1.8;
+      margin-top: 20px;
+      font-weight: 600;
+    }
+
+    .plane-emoji {
+      font-size: clamp(60px, 10vw, 100px);
+      display: block;
+      margin: 25px 0;
+      animation: takeoff 2s ease-in-out infinite;
+    }
+
+    @keyframes takeoff {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      50% { transform: translateY(-20px) rotate(-5deg); }
+    }
+
+    /* Responsive map continents */
+    .continent {
+      fill: var(--land);
+      opacity: 0.7;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="airplane">✈️</div>
+  
+  <canvas id="confettiCanvas"></canvas>
+
+  <main class="postcard">
+    <div class="stamp">💌</div>
+
+    <!-- World Map with Pins -->
+    <div class="map-container">
+      <svg class="world-map" viewBox="0 0 400 200" xmlns="http://www.w3.org/2000/svg">
+        <!-- Simplified continents -->
+        <!-- North America -->
+        <path class="continent" d="M 50 50 Q 70 40 90 50 L 100 70 Q 95 90 80 100 L 60 95 Q 45 80 50 50 Z"/>
+        
+        <!-- South America -->
+        <path class="continent" d="M 85 110 Q 95 105 100 115 L 105 140 Q 100 155 90 160 L 80 145 Q 78 125 85 110 Z"/>
+        
+        <!-- Europe -->
+        <path class="continent" d="M 180 45 Q 195 40 210 48 L 215 65 Q 210 75 200 80 L 185 75 Q 175 60 180 45 Z"/>
+        
+        <!-- Africa -->
+        <path class="continent" d="M 190 85 Q 205 80 220 90 L 225 120 Q 220 140 205 145 L 190 135 Q 185 110 190 85 Z"/>
+        
+        <!-- Asia -->
+        <path class="continent" d="M 240 40 Q 280 35 320 50 L 330 80 Q 320 100 300 105 L 260 95 Q 235 70 240 40 Z"/>
+        
+        <!-- Australia -->
+        <path class="continent" d="M 300 130 Q 320 125 335 135 L 340 150 Q 330 160 315 158 L 305 148 Q 298 140 300 130 Z"/>
+      </svg>
+
+      <!-- Connection line -->
+      <div class="connection-line"></div>
+      
+      <!-- Heart in middle -->
+      <div class="mid-heart">💕</div>
+      
+      <!-- Location Pins -->
+      <div class="pin pin-you" title="You">📍</div>
+      <div class="pin pin-me" title="Me">📍</div>
+    </div>
+
+    <h1>Distance Means Nothing</h1>
+    <h1>When You Mean Everything</h1>
+    <p class="distance-text">
+      <span class="miles">Across all the miles...</span><br/>
+      Will you be my Valentine? 🌍
+    </p>
+
+    <div class="journey" id="journey">
+      <button id="yesBtn">Yes, Always! 💕</button>
+      <button id="noBtn">Not Sure</button>
+    </div>
+
+    <div class="hint" id="hint">
+      Watch the "No" button travel away... ✈️
+    </div>
+
+    <div class="result" id="result">
+      <h2>Worth Every Mile! 💕</h2>
+      <span class="plane-emoji">✈️💖</span>
+      <div class="celebration">
+        No distance is too far<br/>
+        when it comes to us!<br/>
+        <strong style="color: var(--pin-red);">Happy Valentine's Day!</strong>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const journey = document.getElementById("journey");
+    const yesBtn = document.getElementById("yesBtn");
+    const noBtn = document.getElementById("noBtn");
+    const result = document.getElementById("result");
+    const hint = document.getElementById("hint");
+
+    /* CONFETTI */
+    const confettiCanvas = document.getElementById("confettiCanvas");
+    
+    function resizeConfettiCanvas() {
+      const dpr = Math.max(1, window.devicePixelRatio || 1);
+      confettiCanvas.width = Math.floor(window.innerWidth * dpr);
+      confettiCanvas.height = Math.floor(window.innerHeight * dpr);
+    }
+
+    resizeConfettiCanvas();
+    window.addEventListener("resize", resizeConfettiCanvas);
+
+    const confettiInstance = confetti.create(confettiCanvas, {
+      resize: false,
+      useWorker: true
+    });
+
+    function globalConfetti() {
+      const colors = ['#ff4757', '#ffd700', '#0077be', '#ff6b7a'];
+      const end = Date.now() + 2500;
+
+      (function frame() {
+        confettiInstance({
+          particleCount: 3,
+          angle: 60,
+          spread: 55,
+          origin: { x: 0, y: 0.6 },
+          colors: colors,
+          shapes: ['circle', 'square']
+        });
+        confettiInstance({
+          particleCount: 3,
+          angle: 120,
+          spread: 55,
+          origin: { x: 1, y: 0.6 },
+          colors: colors,
+          shapes: ['circle', 'square']
+        });
+        if (Date.now() < end) {
+          requestAnimationFrame(frame);
+        }
+      })();
+
+      setTimeout(() => {
+        confettiInstance({
+          particleCount: 100,
+          spread: 100,
+          origin: { x: 0.5, y: 0.5 },
+          colors: ['#ff4757', '#ffd700']
+        });
+      }, 400);
+    }
+
+    /* YES BUTTON GROWS */
+    let yesScale = 1;
+    function growYes() {
+      yesScale = Math.min(1.6, yesScale + 0.06);
+      yesBtn.style.transform = `translateY(-50%) scale(${yesScale})`;
+    }
+
+    /* NO BUTTON TRAVELS ACROSS MAP */
+    function travelAway(px, py) {
+      const j = journey.getBoundingClientRect();
+      const b = noBtn.getBoundingClientRect();
+      
+      const distance = Math.hypot(
+        (b.left + b.width / 2) - px,
+        (b.top + b.height / 2) - py
+      );
+
+      if (distance < 140) {
+        let currentRight = parseFloat(noBtn.style.right) || 10;
+        let currentTop = parseFloat(noBtn.style.top) || 50;
+        
+        // Travel right (like going across the globe)
+        currentRight -= 2;
+        currentTop += (Math.random() - 0.5) * 4;
+        
+        // Wrap around if goes off screen
+        if (currentRight < -30) {
+          currentRight = 110;
+        }
+        
+        currentTop = Math.max(20, Math.min(80, currentTop));
+        
+        noBtn.style.right = currentRight + "%";
+        noBtn.style.top = currentTop + "%";
+        
+        // Add slight rotation for movement effect
+        const rotation = Math.sin(Date.now() / 200) * 5;
+        noBtn.style.transform = `translateY(-50%) rotate(${rotation}deg)`;
+        
+        growYes();
+      }
+    }
+
+    journey.addEventListener("pointermove", e => {
+      travelAway(e.clientX, e.clientY);
+    });
+
+    noBtn.addEventListener("click", e => e.preventDefault());
+
+    /* YES CLICK */
+    yesBtn.addEventListener("click", () => {
+      journey.style.display = "none";
+      hint.style.display = "none";
+      result.style.display = "block";
+      resizeConfettiCanvas();
+      globalConfetti();
+    });
+  </script>
+</body>
+</html>
